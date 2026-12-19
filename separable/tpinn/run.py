@@ -58,6 +58,7 @@ def parse(argv=None):
     ap.add_argument("--peak", default=0, type=int)
     ap.add_argument("--tuples", default=0, type=int)
     ap.add_argument("--pool", default=409600, type=int)
+    ap.add_argument("--npeak", default=2000, type=int)
     ap.add_argument("--lr", default=1e-3, type=float)
     ap.add_argument("--const-lr", dest="const_lr", default=0, type=int)
     ap.add_argument("--seed", default=0, type=int)
@@ -265,10 +266,17 @@ def main(argv=None):
     ntest = 4000 if cfg.arch == "v" and k * dom.d > 4 else 20000
     test = np.asarray(jax.jit(terms_of(blocks))(params, sampler(dom, k, ntest, soft)(jax.random.PRNGKey(10**6))))
     if cfg.peak and cfg.tuples:
-        Z = np.asarray(pool[:500])
-        tz, _ = ref.lognormal_tuples(k, cfg.c2, cfg.modes, cfg.decay, cfg.amp, Z[..., 0].ravel(), np.arange(Z.shape[0] * k).reshape(-1, k), chunk=2000)
-        wz = 1 / Cnp(Z) ** 2
-        extra["err_peak"] = float(np.sqrt(np.sum(wz * (S * np.asarray(f(params, jnp.asarray(Z))) - tz) ** 2) / np.sum(wz * tz**2)))
+        def peak_test():
+            Z = np.asarray(moment_pool(jax.random.PRNGKey(10**6 + k), dom, Cn, k, cfg.npeak, chains=cfg.npeak)[0])
+            tz, _ = ref.lognormal_tuples(k, cfg.c2, cfg.modes, cfg.decay, cfg.amp, Z[..., 0].ravel(), np.arange(Z.shape[0] * k).reshape(-1, k), chunk=2000)
+            return {"Z": Z, "t": tz}
+
+        P = cached(cfg, ["peaktest", k, cfg.c2, cfg.modes, cfg.decay, cfg.amp, cfg.npeak], peak_test)
+        Z, tz = P["Z"], P["t"]
+        pz, wz = S * np.asarray(f(params, jnp.asarray(Z))), 1 / Cnp(Z) ** 2
+        extra["err_peak"] = rel(pz, tz)
+        extra["err_peak_w"] = float(np.sqrt(np.sum(wz * (pz - tz) ** 2) / np.sum(wz * tz**2)))
+        extra["ess_peak"] = float(wz.sum() ** 2 / np.sum(wz**2))
     if cfg.problem == "ball":
         rng = np.random.default_rng(1)
         W = geom.ball_points(rng, 500)[rng.integers(0, 500, (20000, k))]

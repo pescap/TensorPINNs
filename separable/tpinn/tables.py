@@ -108,7 +108,7 @@ def lognormal(root):
     top = tabular(["$m=8$"] + [f"$\\tk={k}$" for k in ks], rows)
     ks = (4, 6, 8, 10)
     key = lambda k: ("logn", "", "lr", "m4_r32_peak", k)
-    six = {key(k): load(root, "peaka30")[key(k)] + load(root, "peakis")[key(k)] for k in (8, 10)}
+    six = {key(k): load(root, "peaka302")[key(k)] + load(root, "peakis2")[key(k)] for k in (8, 10)}
     ok = {q: [o for o in v if o["err_full"] < 0.5] for q, v in six.items()}
     mark = lambda k: "$^\\dagger$" if len(ok.get(key(k), [])) < len(six.get(key(k), [])) else ""
     rows = [["LR, peak"] + [pm(ok if k > 6 else peak, key(k)) + mark(k) for k in ks],
@@ -128,8 +128,8 @@ def kernels(root):
         e = [pm(stage2, (prob, rhs, "v", rhs, 2)), pm(stage2, (prob, rhs, "mo", rhs, 2)), pm(grid, (prob, rhs, "lr", f"{rhs}_r64_g", 2))]
         t = [wall(paper, (prob, rhs, a, f"paper_{rhs}", 2)) for a in ("v", "mo", "lr")]
         rows.append([f"{op}, {label}"] + e + [sec(x) for x in t])
-    e = [pm(ic, ("heatic", "", "v", "base", 2)), "--", pm(ic, ("heatic", "", "lr", "r16", 2))]
-    t = [wall(paper, ("heatic", "", "v", "paper", 2)), None, wall(paper, ("heatic", "", "lr", "paper", 2))]
+    e = [pm(ic, ("heatic", "", "v", "both", 2)), "--", pm(ic, ("heatic", "", "lr", "r16", 2))]
+    t = [wall(paper, ("heatic", "", "v", "paper_both", 2)), None, wall(paper, ("heatic", "", "lr", "paper", 2))]
     rows.append(["Heat, random initial condition"] + e + [sec(x) for x in t])
     return tabular(["Case", "V", "MO", "LR", "V (s)", "MO (s)", "LR (s)"], rows)
 

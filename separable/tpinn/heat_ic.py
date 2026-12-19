@@ -30,7 +30,8 @@ def sampler(n):
         kx, k0, ks = jax.random.split(key, 3)
         x0 = jax.random.uniform(k0, (n, 2, 2)).at[:, :, 1].set(0.0)
         mixed = jax.random.uniform(ks, (n, 2, 2)).at[:, 0, 1].set(0.0)
-        return {"x": jax.random.uniform(kx, (n, 2, 2)), "x0": x0, "xm": mixed, "w": jnp.ones(n)}
+        other = jax.random.uniform(jax.random.fold_in(key, 3), (n, 2, 2)).at[:, 1, 1].set(0.0)
+        return {"x": jax.random.uniform(kx, (n, 2, 2)), "x0": x0, "xm": mixed, "xm2": other, "w": jnp.ones(n)}
 
     return sample
 
@@ -76,6 +77,9 @@ def make_v(cfg):
     def second(params, x):
         return A(lambda y: point(params, y), x, copy_directions(2, 2, 1))[1] / gamma
 
+    def first(params, x):
+        return A(lambda y: point(params, y), x, copy_directions(2, 2, 0))[1] / gamma
+
     def full(params, x):
         return A(lambda y: second(params, y), x, copy_directions(2, 2, 0))[1] / gamma
 
@@ -84,7 +88,7 @@ def make_v(cfg):
         return [
             jax.vmap(lambda x: full(params, x))(batch["x"]),
             jax.vmap(lambda x: point(params, x))(batch["x0"]) - K,
-            jax.vmap(lambda x: second(params, x))(batch["xm"]),
+            jnp.concatenate([jax.vmap(lambda x: second(params, x))(batch["xm"]), jax.vmap(lambda x: first(params, x))(batch["xm2"])]),
         ]
 
     return init, jax.vmap(point, (None, 0)), blocks

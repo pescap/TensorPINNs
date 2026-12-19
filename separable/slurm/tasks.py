@@ -184,6 +184,27 @@ def peakis():
             yield f"--problem logn --modes 4 --tuples 1 --arch lr --k {k} --rank 32 --peak 1 --nl 16000 --tag m4_r32_peak --seed {seed}"
 
 
+def moablation():
+    for seed in range(3):
+        for k in (2, 3, 4):
+            s = f"--problem sep --arch mo --k {k}"
+            yield f"{s} --seed {seed}"
+            yield f"{s} --scale 0 --weights legacy --tag hardaux_only --seed {seed}"
+            yield f"{s} --hardaux 0 --tag scale_only --seed {seed}"
+            yield f"{s} --hardaux 0 --scale 0 --weights legacy --tag neither --seed {seed}"
+
+
+def heatic():
+    for seed in range(3):
+        yield f"--arch lr --rank 16 --tag r16 --seed {seed}"
+        yield f"--arch v --tag both --seed {seed}"
+
+
+def paperic():
+    yield "--arch lr --rank 16 --tag paper --seed 0"
+    yield "--arch v --tag paper_both --seed 0"
+
+
 def ballw():
     for seed in range(3):
         b = f"--problem ball --modes 4 --width 128 --seed {seed} --arch lr --rank 64"

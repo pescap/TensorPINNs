@@ -55,8 +55,11 @@ TPINN_CODE=separable sbatch --export=ALL --array=1-$(wc -l < tasks.txt) separabl
 
 Without SLURM, run each line of `tasks.txt` with `python -m tpinn.run`.
 
-The table generator reads the `peakis` tasks from two output folders, `out/peakis` and `out/peaka30`
-(the same tasks on two GPU models), and the finer dense runs from `out/classical_dense`.
+The table generator reads the `peakis` tasks from two output folders, `out/peakis2` (H100) and
+`out/peaka302` (A30), the same tasks on two GPU models, and the finer dense runs from `out/classical_dense`.
+The `heatic` and `paperic` sweeps run with `TPINN_MODULE=tpinn.heat_ic` and write to `out/heatic` and
+`out/paper`; `moablation` is the MO ablation of the boundary condition on the auxiliary fields and of the
+output scaling.
 
 ## Tables and figures
 
